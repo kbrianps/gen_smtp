@@ -529,7 +529,18 @@ handle_request(
             Parameters = binstr:strip(binstr:substr(Args, Index + 1), left, $\s)
     end,
 
-    case has_extension(Extensions, "AUTH") of
+    AuthExtension = has_extension(Extensions, "AUTH"),
+    AuthCompatibilityEnabled =
+        proplists:get_value(allow_auth_on_helo, Options, false),
+    AuthSupport =
+        case {AuthExtension, AuthCompatibilityEnabled} of
+            {false, true} ->
+                {true, "PLAIN LOGIN"};
+            _ ->
+                AuthExtension
+        end,
+
+    case AuthSupport of
         false ->
             send(State, "502 Error: AUTH not implemented\r\n"),
             {ok, State};
